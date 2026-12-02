@@ -1,0 +1,82 @@
+# NavRL 风格 · 六机器人协同避障仿真（2D）
+
+纯 Python（NumPy + Matplotlib）实现的多机器人避障演示：36 × 36 m 场地、6 台机器人、三种障碍场景。
+共用同一套控制器，**六台同时到达、互不碰撞、不进入他人终点**。
+
+## 演示视频
+
+<table>
+<tr>
+<td align="center"><a href="navrl-2d-sim/media/navrl_style_6robots.mp4"><img src="navrl-2d-sim/media/preview_01_static_obstacles.png" width="256"></a><br><b>① 15 个静态障碍</b><br><sub>点击封面播放</sub></td>
+<td align="center"><a href="navrl-2d-sim/media/navrl_dynamic_6robots.mp4"><img src="navrl-2d-sim/media/preview_02_dynamic_obstacles.png" width="256"></a><br><b>② 15 个动态障碍</b><br><sub>点击封面播放</sub></td>
+<td align="center"><a href="navrl-2d-sim/media/navrl_mixed_6robots.mp4"><img src="navrl-2d-sim/media/preview_03_mixed_obstacles.png" width="256"></a><br><b>③ 7 动态 + 8 静态</b><br><sub>点击封面播放</sub></td>
+</tr>
+</table>
+
+成片规格：720 × 720，30 fps，15–16 s，150–220 KB（可直接用 Git 管理，无需 LFS）。
+
+## 指标
+
+| 版本 | 时长 | 到达时间差 | 机器人互撞 | 撞障碍 | 离障碍最近 | 侵入他人终点 |
+|------|------|-----------|-----------|--------|-----------|--------------|
+| ① 静态障碍 | 16.0 s | 0.20 s | 0 | 0 | 0.45 m | 0 |
+| ② 动态障碍 | 15.1 s | 0.10 s | 0 | 0 | 0.31 m | 0 |
+| ③ 混合障碍 | 12.5 s | **0.00 s** | 0 | 0 | 0.28 m | 0 |
+
+指标由脚本运行时自动统计并在终端打印，可直接复现。
+
+## 文件结构
+
+```
+├── README.md
+└── navrl-2d-sim/
+    ├── src/
+    │   ├── navrl_style_6robots.py     # ① 静态障碍
+    │   ├── navrl_dynamic_6robots.py   # ② 动态障碍
+    │   └── navrl_mixed_6robots.py     # ③ 混合障碍
+    └── media/                         # 成片 mp4 + 首帧预览 png
+```
+
+## 运行
+
+```bash
+# Ubuntu 22.04 已验证
+sudo apt update && sudo apt install -y python3-numpy python3-matplotlib ffmpeg
+
+cd navrl-2d-sim/src
+python3 navrl_style_6robots.py          # 输出 navrl_style_6robots.mp4
+python3 navrl_dynamic_6robots.py --gif  # 输出 gif
+python3 navrl_mixed_6robots.py --show   # 实时窗口
+```
+
+Windows / macOS：`pip install numpy matplotlib imageio-ffmpeg` 即可；ffmpeg 不在 PATH 时，
+在脚本中设置 `matplotlib.rcParams["animation.ffmpeg_path"]`。
+
+## 方法要点
+
+1. **感知**：每台机器人 72 束虚拟激光雷达（量程 4.5 m），对所有圆（障碍、其他机器人、他人终点）与场地边界求交，得到距离图。
+2. **决策**：在 ±80° 内以 5° 为步长枚举航向，按代价函数择优 —— 惩罚前向净空不足、危险度、侧向过窄、偏离目标方向、转向幅度，并对"正朝自己靠近的其他机器人"加罚。
+3. **限速**：同时依据选中航向净空与正前方 50° 扇区最小距离衰减速度；正前方有机器人时再减半。
+4. **协同到达**：先各自导航到终点前 1.55 m 的集结点（集结点自动选取避开障碍与他人终点的方位），全部就位后统一起跑冲刺，故结束帧同时变为 6/6。
+5. **终端收敛**：距目标 0.8 m 内切换为纯追踪，速度按剩余距离线性收敛，避免高速绕圈。
+
+## 主要参数
+
+| 参数 | 含义 | 值 |
+|------|------|-----|
+| `ROBOT_R` | 机器人半径 | 0.36 m |
+| `V_MAX` / `W_MAX` | 速度 / 角速度上限 | 3.20 m/s / 3.0 rad/s |
+| `GOAL_R` | 他人终点禁入半径 | 0.55 m |
+| `SAFE_MARGIN` | 机器人间安全余量 | 0.45 m |
+| `STAGE_DIST` / `V_DASH` | 集结点距离 / 冲刺速度 | 1.55 m / 1.15 m/s |
+| `N_RAYS` / `MAX_RANGE` | 激光束数 / 量程 | 72 / 4.5 m |
+| `DT` | 控制周期 | 0.1 s |
+
+改路径只需修改各脚本 `ROBOTS` 中的 `start` 与 `goal`，集结点会自动重算。
+
+## 说明
+
+- 场景布局、配色、图例与标题格式参照课程提供的 NavRL 风格模板复刻，本仓库重点在自行实现的路径规划与多机协同逻辑。
+- 动画按控制步线性插值到 30 fps，播放时长与画面上的 `Time` 一致。
+- 若希望三个视频在 README 页面内直接播放（而非点击跳转），可在 GitHub 网页编辑本文件时把 mp4 拖入正文，
+  GitHub 会自动上传并插入播放器链接。
