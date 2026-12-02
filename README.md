@@ -13,13 +13,28 @@
 
 <!-- 视频①粘贴处：把拖入 mp4 生成的 user-attachments 链接单独占一行放在下方 -->
 
+
+
+https://github.com/user-attachments/assets/01b939b9-5104-4853-bb8a-02bd4c4124bf
+
+
 ### ② 15 个动态障碍 · 15.1 s
 
 源码：`navrl-2d-sim/src/navrl_dynamic_6robots.py`
 
 <!-- 视频②粘贴处：把拖入 mp4 生成的 user-attachments 链接单独占一行放在下方 -->
 
+
+
+https://github.com/user-attachments/assets/df176491-8288-4364-bdcc-c3be4d8bfceb
+
+
 ### ③ 7 动态 + 8 静态 · 12.5 s
+
+
+
+https://github.com/user-attachments/assets/384fa09e-9a59-45e7-9032-4c46ce4c6390
+
 
 源码：`navrl-2d-sim/src/navrl_mixed_6robots.py`
 
