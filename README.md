@@ -33,7 +33,11 @@ https://github.com/user-attachments/assets/df176491-8288-4364-bdcc-c3be4d8bfceb
 
 
 
-https://github.com/user-attachments/assets/384fa09e-9a59-45e7-9032-4c46ce4c6390
+
+https://github.com/user-attachments/assets/f7de852e-4d3b-477e-a7ad-3f36161a3257
+
+
+
 
 
 源码：`navrl-2d-sim/src/navrl_mixed_6robots.py`
