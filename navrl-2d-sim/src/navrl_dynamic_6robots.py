@@ -4,10 +4,11 @@
 NavRL 风格 · 六机器人躲避动态障碍（模板 v2：15 个橙色动态障碍）
 
 场景取自模板视频（720×720 / 30fps / 14s）：
-    场地 36×36 m，15 个橙色动态障碍（缓慢漂移），6 台机器人，目标用同色星标表示
+    场地 36×36 m，15 个橙色动态障碍（漂移速度约为模板的 2 倍），6 台机器人，目标用同色星标表示
 本版重做的只有“路径”：
     1. 六台机器人避障前进，障碍是动的，每 0.1 s 重新感知
-    2. 全程不进入其他机器人的终点（禁入圆）
+    2. 六台使用同一巡航速度（V_CRUISE），速度彼此相近
+    3. 全程不进入其他机器人的终点（禁入圆）
     3. 两段式协同：先各自驶到终点前的集结点，全部就位后统一起跑冲刺，
        使六台在同一时刻抵达（到达时间差 < 0.3 s）
 
@@ -62,7 +63,13 @@ OBST_BUFFER = 0.10
 
 STAGE_DIST = 1.55           # 集结点到终点的距离
 STAGE_TOL = 0.16            # 判定“已就位”
-V_DASH = 1.15               # 统一起跑速度
+V_CRUISE = 2.50             # 六台统一的巡航速度 (m/s)
+V_DASH = V_CRUISE           # 冲刺段也是同一速度
+
+# ---------------- 本轮修订（按老师意见）----------------
+# 动态障碍的漂移角速度整体放大 SPEED_UP 倍 → 移动更快；
+# 幅度 amp 不变，所以 t=0 时位置仍与模板首帧完全一致。
+SPEED_UP = 2.0
 
 MAX_RANGE = 4.5
 N_RAYS = 72
@@ -79,10 +86,10 @@ def wrap(a):
 
 
 def obstacle_at(t):
-    """第 t 秒的障碍位置；t=0 时与模板首帧严格一致。"""
+    """第 t 秒的障碍位置；t=0 时与模板首帧严格一致（相位从 0 开始）。"""
     out = []
     for ob in OBSTACLES:
-        off = ob["amp"] * (1.0 - np.cos(ob["omega"] * t))
+        off = ob["amp"] * (1.0 - np.cos(ob["omega"] * SPEED_UP * t))
         out.append((ob["p"][0] + off * np.cos(ob["dir"]),
                     ob["p"][1] + off * np.sin(ob["dir"]),
                     ob["r"]))
@@ -251,10 +258,10 @@ def simulate(max_steps=320, verbose=True):
             ranges, angles = sense(p[i], theta[i], circles)
             remain = float(np.linalg.norm(target - p[i]))
 
-            if phase == 1:                        # 冲刺段：统一速度
-                scale = min(1.0, V_DASH / V_MAX)
-            else:
-                scale = 1.0
+            if phase == 1:                        # 冲刺段
+                scale = V_CRUISE / V_MAX
+            else:                                 # 巡航段：同一速度
+                scale = V_CRUISE / V_MAX
 
             v, w = choose_action(p[i], theta[i], ranges, angles, target,
                                  [p[j] for j in range(n) if j != i], scale)

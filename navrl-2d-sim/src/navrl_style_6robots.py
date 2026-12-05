@@ -7,7 +7,8 @@ NavRL 风格 · 六机器人协同避障（模板复刻 + 同步到达）
     场地 36×36 m，15 个静态障碍，6 台机器人，目标用星标表示
 本版重做的部分只有“路径”：
     1. 六台机器人避障前进，且全程不进入其他机器人的终点（禁入圆）
-    2. 按剩余距离分配速度，使六台在同一时刻（T_ARRIVE ≈ 15.4 s）抵达各自终点
+    2. 六台使用同一巡航速度（V_CRUISE），先各自驶到终点前的集结点，
+       全部就位后统一冲刺，因此到达时刻一致、且彼此速度相近
 
 运行环境：Ubuntu 22.04 / Python 3.10
 依赖：sudo apt install -y python3-numpy python3-matplotlib ffmpeg
@@ -63,8 +64,39 @@ N_RAYS = 72
 DT = 0.1
 V_MAX = 3.20
 W_MAX = 3.0
-T_ARRIVE = 15.40            # 统一到达时刻 (s)，六台在同一帧抵达
 ARRIVE_TOL = 0.06
+
+# ---------------- 本轮修订（按老师意见）----------------
+# 1) 六台机器人改用同一巡航速度，不再按各自剩余距离分配速度
+V_CRUISE = 1.90             # 统一巡航速度 (m/s)，六台完全相同
+# 2) 两段式协同：先各自驶到终点前的集结点，全部就位后统一起跑冲刺
+STAGE_DIST = 1.55           # 集结点到终点的距离 (m)
+STAGE_TOL = 0.16            # 判定“已就位”的容差 (m)
+
+
+def staging_points():
+    """各终点前 STAGE_DIST 处的集结点，尽量避开障碍与他人终点。"""
+    pts = []
+    for i, r in enumerate(ROBOTS):
+        g = np.array(r["goal"], dtype=float)
+        s = np.array(r["start"], dtype=float)
+        u = s - g
+        u /= max(np.linalg.norm(u), 1e-6)
+        best = None
+        for deg in (0, 20, -20, 40, -40, 60, -60, 80, -80, 100, -100, 140, -140, 180):
+            a = np.deg2rad(deg)
+            rot = np.array([[np.cos(a), -np.sin(a)], [np.sin(a), np.cos(a)]])
+            p = g + STAGE_DIST * (rot @ u)
+            if abs(p[0]) > LIM - 0.7 or abs(p[1]) > LIM - 0.7:
+                continue
+            clear = min(np.hypot(p[0] - ox, p[1] - oy) - orr for ox, oy, orr in OBSTACLES)
+            others = min((np.linalg.norm(p - np.array(q["goal"]))
+                          for j, q in enumerate(ROBOTS) if j != i), default=9.9)
+            if clear > 0.55 and others > 1.3:
+                best = p
+                break
+        pts.append(best if best is not None else g + STAGE_DIST * u)
+    return pts
 
 
 def wrap(a):
@@ -154,8 +186,9 @@ def choose_action(p, theta, ranges, angles, goal, others, speed_scale):
 
 
 # ---------------------------------------------------------------- 仿真
-def simulate(max_steps=260):
+def simulate(max_steps=320):
     n = len(ROBOTS)
+    stage = staging_points()
     p = [np.array(r["start"], dtype=float) for r in ROBOTS]
     goal = [np.array(r["goal"], dtype=float) for r in ROBOTS]
     theta = [np.arctan2(goal[i][1] - p[i][1], goal[i][0] - p[i][0]) for i in range(n)]
@@ -164,6 +197,8 @@ def simulate(max_steps=260):
     arrival = [None] * n
     stats = dict(coll=0, obst=0, goalhit=0, min_gap=np.inf, min_goal=np.inf)
     history = []
+    phase = 0
+    dash_t = None
 
     for step in range(max_steps):
         t = step * DT
@@ -171,6 +206,13 @@ def simulate(max_steps=260):
                         sum(1 for d in done if d)))
         if all(done):
             break
+
+        # 六台全部抵达集结点 → 统一起跑
+        if phase == 0:
+            if (all(np.linalg.norm(p[i] - stage[i]) < STAGE_TOL for i in range(n))
+                    or t > 24.0):
+                phase = 1
+                dash_t = t
 
         actions = []
         for i in range(n):
@@ -184,22 +226,24 @@ def simulate(max_steps=260):
             circles += [(goal[j][0], goal[j][1], GOAL_R + ROBOT_R + GOAL_BUFFER)
                         for j in range(n) if j != i]
 
+            target = stage[i] if phase == 0 else goal[i]
+            if phase == 0 and np.linalg.norm(p[i] - target) < STAGE_TOL:
+                actions.append((0.0, 0.0))      # 已就位：原地等待
+                continue
+
             ranges, angles = sense(p[i], theta[i], circles)
+            remain = float(np.linalg.norm(target - p[i]))
 
-            # 时间调度：剩余距离 / 剩余时间 → 六台同时抵达
-            remain = float(np.linalg.norm(goal[i] - p[i]))
-            gap_t = max(T_ARRIVE - t, 0.35)
-            v_sched = remain / gap_t
-            speed_scale = min(1.0, max(0.12, v_sched / V_MAX))
-
-            v, w = choose_action(p[i], theta[i], ranges, angles, goal[i],
+            # 统一巡航速度：六台速度相同，路径长度差由集结点等待吸收
+            speed_scale = V_CRUISE / V_MAX
+            v, w = choose_action(p[i], theta[i], ranges, angles, target,
                                  [p[j] for j in range(n) if j != i], speed_scale)
 
-            # 末段 0.8 m 用纯追踪贴住终点
+            # 末段 0.8 m 用纯追踪贴住目标点
             if remain < 0.8:
-                err = wrap(np.arctan2(goal[i][1] - p[i][1], goal[i][0] - p[i][0]) - theta[i])
+                err = wrap(np.arctan2(target[1] - p[i][1], target[0] - p[i][0]) - theta[i])
                 w = np.clip(3.0 * err, -W_MAX, W_MAX)
-                v = min(v, max(0.12, remain / gap_t))
+                v = min(v, max(0.12, remain * 2.2))
             actions.append((v, w))
 
         for i in range(n):
@@ -240,6 +284,8 @@ def simulate(max_steps=260):
     ts = [a for a in arrival if a is not None]
     if len(ts) == n:
         print(f"  最大到达时间差 {max(ts) - min(ts):.2f} s")
+    if dash_t is not None:
+        print(f"  起跑时刻 {dash_t:.2f} s（六台统一巡航速度 {V_CRUISE:.2f} m/s）")
     return history
 
 
