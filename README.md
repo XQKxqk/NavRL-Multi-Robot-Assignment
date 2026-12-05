@@ -13,17 +13,23 @@
 
 <!-- 视频①粘贴处：把拖入 mp4 生成的 user-attachments 链接单独占一行放在下方 -->
 
+https://github.com/user-attachments/assets/01b939b9-5104-4853-bb8a-02bd4c4124bf
+
 ### ② 15 个动态障碍 · 15.8 s
 
 源码：`navrl-2d-sim/src/navrl_dynamic_6robots.py`
 
 <!-- 视频②粘贴处：把拖入 mp4 生成的 user-attachments 链接单独占一行放在下方 -->
 
+https://github.com/user-attachments/assets/df176491-8288-4364-bdcc-c3be4d8bfceb
+
 ### ③ 7 动态 + 8 静态 · 16.7 s
 
 源码：`navrl-2d-sim/src/navrl_mixed_6robots.py`
 
 <!-- 视频③粘贴处：把拖入 mp4 生成的 user-attachments 链接单独占一行放在下方 -->
+
+https://github.com/user-attachments/assets/f7de852e-4d3b-477e-a7ad-3f36161a3257
 
 > 视频未加载时可直接打开文件：[① 静态](navrl-2d-sim/media/navrl_style_6robots.mp4) · [② 动态](navrl-2d-sim/media/navrl_dynamic_6robots.mp4) · [③ 混合](navrl-2d-sim/media/navrl_mixed_6robots.mp4)
 
