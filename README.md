@@ -60,6 +60,71 @@ https://github.com/user-attachments/assets/0d2bb2bb-2a88-4b45-84d2-4f686aacc127
 - **六台机器人速度相近**：不再按各自剩余距离分配速度，改为统一巡航速度（静态版 1.90 m/s、动态版 2.50 m/s、混合版 2.90 m/s），路径长度差由终点前的集结点等待吸收，最后统一冲刺，到达时间差因此变为 0.00 s。
 - **其余不变**：六台的起点、终点、15 / 7+8 个障碍的位置与半径、配色、图例与标题格式均与上一版一致；`SPEED_UP` 只放大角速度，`t = 0` 时偏移为 0，首帧画面与模板逐像素一致。
 
+## 本轮修改明细 / What changed in this round
+
+### 1. Code changes
+
+Only **3 lines of constants** changed. Every other part of the code — path planning, perception, plotting, obstacle data, robot data — is byte-for-byte unchanged.
+
+| File | Line | Before | After | Effect |
+|---|---|---|---|---|
+| `navrl_dynamic_6robots.py` | 72 | `SPEED_UP = 2.0` | `SPEED_UP = 5.0` | Obstacle angular velocity multiplied by another 2.5× |
+| `navrl_mixed_6robots.py` | 77 | `SPEED_UP = 2.0` | `SPEED_UP = 5.0` | Same as above |
+| `navrl_mixed_6robots.py` | 71 | `V_CRUISE = 2.70` | `V_CRUISE = 2.90` | Slight adjustment to the shared cruise speed to avoid repeated detours |
+
+The only place `SPEED_UP` is used is this line inside `obstacle_at()`, which itself is completely unchanged:
+
+```python
+off = ob["amp"] * (1.0 - np.cos(ob["omega"] * SPEED_UP * t))
+```
+
+In other words, the code simply changes the multiplier fed into `cos()` from 2 to 5. The drift amplitude `amp`, direction `dir`, radius `r`, and initial phase (at `t = 0`, `1 - cos 0 = 0`) are all unaffected.
+
+**Confirmed byte-for-byte unchanged:** the `ROBOTS` array, the three obstacle lists (`OBSTACLES` / `DYNAMIC` / `STATIC`), `staging_points()`, `choose_action()`, `sense()`, the `simulate()` main loop, and all of `animate()`. The entire `navrl_style_6robots.py` is also untouched this round (no changes to the static version).
+
+`git diff --stat` confirms this: the two `.py` files account for only `2 +-` and `4 ++--`; all remaining changes are in the README and media files.
+
+### 2. Starting positions and goals: completely unchanged
+
+None of the three rounds of revision ever changed the start or goal of any robot. The values below are read directly from the scripts as they currently stand.
+
+**① Static version** (not re-rendered this round; file identical to the previous cut)
+
+| Robot | Start (x, y) | Goal (x, y) |
+|---|---|---|
+| R1 | (12.50, −0.90) | (−6.42, −8.26) |
+| R2 | (6.57, −10.12) | (−10.21, 2.45) |
+| R3 | (−6.58, −11.34) | (−2.65, 10.23) |
+| R4 | (−13.24, −0.57) | (7.62, 7.20) |
+| R5 | (−5.50, 10.70) | (9.18, −5.14) |
+| R6 | (5.79, 11.00) | (1.26, −10.41) |
+
+**② Dynamic version** (new cut)
+
+| Robot | Start (x, y) | Goal (x, y) |
+|---|---|---|
+| R1 | (11.46, −0.09) | (−7.97, −6.78) |
+| R2 | (6.21, −9.75) | (−10.37, 1.60) |
+| R3 | (−6.94, −11.42) | (−4.50, 9.49) |
+| R4 | (−13.15, 0.86) | (8.43, 6.33) |
+| R5 | (−6.50, 11.55) | (9.89, −3.54) |
+| R6 | (5.91, 10.55) | (2.65, −10.11) |
+
+**③ Mixed version** (new cut)
+
+| Robot | Start (x, y) | Goal (x, y) |
+|---|---|---|
+| R1 | (12.99, 0.30) | (−5.37, −9.02) |
+| R2 | (6.25, −11.20) | (−9.55, 4.36) |
+| R3 | (−5.77, −11.43) | (−0.21, 10.49) |
+| R4 | (−11.55, −0.76) | (8.38, 6.30) |
+| R5 | (−7.03, 10.78) | (10.36, −1.75) |
+| R6 | (6.16, 11.42) | (1.67, −10.37) |
+
+In addition, the staging point `stage[i]` before each goal is derived entirely from the goal (1.55 m back along the approach direction), so since the goals did not change, the staging points did not change either.
+
+What changed is the path, not the starting positions or goals. Because the obstacles move faster, the six robots time their yielding and curve their detours differently along the way, so the trajectory lines look different from the previous version; but at the first frame, the ball coordinates, the goal star positions, and the initial positions of the orange obstacles are frame-for-frame identical to the previous version.
+
 ## 文件结构
 
 ```
