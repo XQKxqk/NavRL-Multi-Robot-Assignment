@@ -21,7 +21,11 @@ https://github.com/user-attachments/assets/01b939b9-5104-4853-bb8a-02bd4c4124bf
 
 <!-- 视频②粘贴处：把拖入 mp4 生成的 user-attachments 链接单独占一行放在下方 -->
 
-https://github.com/user-attachments/assets/df176491-8288-4364-bdcc-c3be4d8bfceb
+
+
+https://github.com/user-attachments/assets/b7efda4a-9bfb-47cb-b912-491f3a9d06ea
+
+
 
 ### ③ 7 动态 + 8 静态 · 16.7 s
 
@@ -29,7 +33,11 @@ https://github.com/user-attachments/assets/df176491-8288-4364-bdcc-c3be4d8bfceb
 
 <!-- 视频③粘贴处：把拖入 mp4 生成的 user-attachments 链接单独占一行放在下方 -->
 
-https://github.com/user-attachments/assets/f7de852e-4d3b-477e-a7ad-3f36161a3257
+
+
+https://github.com/user-attachments/assets/0d2bb2bb-2a88-4b45-84d2-4f686aacc127
+
+
 
 > 视频未加载时可直接打开文件：[① 静态](navrl-2d-sim/media/navrl_style_6robots.mp4) · [② 动态](navrl-2d-sim/media/navrl_dynamic_6robots.mp4) · [③ 混合](navrl-2d-sim/media/navrl_mixed_6robots.mp4)
 
